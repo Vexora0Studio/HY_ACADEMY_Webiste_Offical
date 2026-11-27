@@ -1,0 +1,33 @@
+{
+  "inquiries": [],
+  "suggestions": [],
+  "tasks": [],
+  "userProfiles": {
+    "1vvU4VStUAV6B0qOJMblpfc6b443": {
+      "uid": "1vvU4VStUAV6B0qOJMblpfc6b443",
+      "email": "hamazamotaz@gmail.com",
+      "displayName": "HAMZA Motaz",
+      "onboardingCompleted": true,
+      "hasSeenHyStudio": true,
+      "loginCount": 2,
+      "createdAt": "Fri, 17 Apr 2026 23:33:00 GMT",
+      "lastLoginAt": "2026-11-21T07:50:31.772Z"
+    },
+    "hy-b471c887-19d9-463b-b252-b47febec085b": {
+      "uid": "hy-b471c887-19d9-463b-b252-b47febec085b",
+      "email": "player.424fb8@hy-academy.local",
+      "displayName": "لاعب 424FB8",
+      "onboardingCompleted": true,
+      "hasSeenHyStudio": true,
+      "loginCount": 2,
+      "createdAt": "2026-11-27T17:36:05.615Z",
+      "lastLoginAt": "2026-11-27T17:36:05.615Z"
+    }
+  },
+  "localCredentials": {},
+  "currentIds": {
+    "inquiries": 1,
+    "suggestions": 1,
+    "tasks": 1
+  }
+}

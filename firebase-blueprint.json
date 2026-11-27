@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User customizer settings for sensitivities and HUD layout",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The user ID linked to these settings"
+        },
+        "generalSens": {
+          "type": "number",
+          "description": "General Camera sensitivity"
+        },
+        "adsSens": {
+          "type": "number",
+          "description": "ADS sensitivity"
+        },
+        "gyroSens": {
+          "type": "number",
+          "description": "Gyroscope sensitivity"
+        },
+        "buttonSize": {
+          "type": "number",
+          "description": "Controls HUD button size"
+        },
+        "fingersPlay": {
+          "type": "string",
+          "description": "Fingers configuration (2, 3, 4, 5)"
+        },
+        "deviceType": {
+          "type": "string",
+          "description": "Device used by the user (phone, tablet, pc)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": [
+        "userId",
+        "generalSens",
+        "adsSens",
+        "gyroSens",
+        "buttonSize",
+        "fingersPlay",
+        "deviceType",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "userSettings/{userId}": {
+      "schema": "UserSettings",
+      "description": "User specific sensitivities and HUD layout configurations"
+    }
+  }
+}
