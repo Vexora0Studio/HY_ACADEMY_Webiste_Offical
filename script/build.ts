@@ -21,6 +21,12 @@ async function runBuild() {
     console.log("Building client...");
     await buildVite();
 
+    const indexPath = path.join(publicPath, "index.html");
+    if (fs.existsSync(indexPath)) {
+      fs.copyFileSync(indexPath, path.join(publicPath, "404.html"));
+      fs.writeFileSync(path.join(publicPath, ".nojekyll"), "");
+    }
+
     // 2. Build the server using esbuild
     console.log("Building server...");
     await build({

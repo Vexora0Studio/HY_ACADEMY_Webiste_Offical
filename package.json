@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "NODE_ENV=development tsx server/index.ts",
     "build": "tsx script/build.ts",
+    "build:gh-pages": "VITE_BASE_PATH=/HY_ACADEMY_Webiste_Offical/ tsx script/build-gh-pages.ts",
     "start": "NODE_ENV=production node dist/index.js",
     "lint": "tsc --noEmit",
     "check": "tsc",

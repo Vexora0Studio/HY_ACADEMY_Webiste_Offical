@@ -7,7 +7,11 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const rawBase = process.env.VITE_BASE_PATH || "/";
+const basePath = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
+
 export default defineConfig({
+  base: basePath,
   plugins: [
     react(),
     runtimeErrorOverlay(),

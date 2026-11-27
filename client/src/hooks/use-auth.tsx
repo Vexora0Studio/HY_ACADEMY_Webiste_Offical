@@ -12,8 +12,9 @@ import {
 import { auth, googleProvider } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { ADMIN_EMAILS } from "@shared/schema";
+import { ACADEMY_COURSES } from "@shared/courses";
 import { getFirebaseErrorMessage } from "@/lib/error-mapping";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, resolveApiUrl } from "@/lib/queryClient";
 
 export type UserAuthStatus = "idle" | "new_user" | "returning_user" | "active_session";
 export type WelcomeStage = "none" | "new_user_welcome" | "hy_studio_intro" | "returning_welcome";
@@ -76,6 +77,84 @@ const AuthContext = createContext<AuthContextType | null>(null);
 const ONBOARDING_STORAGE_PREFIX = "hy_onboarding_done_";
 const SESSION_WELCOMED_PREFIX = "hy_session_welcomed_";
 const LOCAL_ACTIVE_USER_KEY = "hy_local_active_user";
+const STATIC_PROFILES_KEY = "hy_static_profiles_v1";
+const STATIC_CREDS_KEY = "hy_static_creds_v1";
+
+function readStaticProfiles(): Record<string, UserSessionProfile> {
+  try {
+    const raw = localStorage.getItem(STATIC_PROFILES_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStaticProfile(profile: UserSessionProfile) {
+  try {
+    const map = readStaticProfiles();
+    map[profile.uid] = profile;
+    localStorage.setItem(STATIC_PROFILES_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function hydrateStaticProfile(profile: UserSessionProfile): UserSessionProfile {
+  return {
+    ...profile,
+    completedCourses: Array.isArray(profile.completedCourses) ? profile.completedCourses : [],
+    courseCompletions:
+      profile.courseCompletions && typeof profile.courseCompletions === "object"
+        ? profile.courseCompletions
+        : {},
+    completedLessons: Array.isArray(profile.completedLessons) ? profile.completedLessons : [],
+    settings: {
+      gamingTag: profile.settings?.gamingTag || "",
+      preferredRole: profile.settings?.preferredRole || "IGL",
+      preferredDevice: profile.settings?.preferredDevice || "phone",
+      bio: profile.settings?.bio || "",
+      emailNotifications: profile.settings?.emailNotifications ?? true,
+      trainingReminders: profile.settings?.trainingReminders ?? true,
+      showReturningWelcome: profile.settings?.showReturningWelcome ?? true,
+    },
+  };
+}
+
+function readStaticCreds(): Record<string, { uid: string; password: string }> {
+  try {
+    const raw = localStorage.getItem(STATIC_CREDS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStaticCred(email: string, uid: string, password: string) {
+  try {
+    const map = readStaticCreds();
+    map[email.toLowerCase()] = { uid, password };
+    localStorage.setItem(STATIC_CREDS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore
+  }
+}
+
+async function tryApiJson(
+  path: string,
+  init: RequestInit
+): Promise<{ available: true; ok: boolean; status: number; data: any } | { available: false }> {
+  try {
+    const res = await fetch(resolveApiUrl(path), init);
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      return { available: false };
+    }
+    const data = await res.json();
+    return { available: true, ok: res.ok, status: res.status, data };
+  } catch {
+    return { available: false };
+  }
+}
 
 function saveLocalActiveUser(profile: Pick<UserSessionProfile, "uid" | "email" | "displayName">) {
   try {
@@ -158,28 +237,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let serverProfile: UserSessionProfile | null = null;
       let serverIsNew = Boolean(options.isNewRegistration);
 
-      try {
-        const res = await fetch("/api/auth/session-sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            uid,
-            email,
-            displayName,
-            isNewRegistration: Boolean(options.isNewRegistration),
-            isExplicitLogin: Boolean(options.isExplicitLogin),
-            accountCreatedAt: firebaseUser.metadata?.creationTime,
-            lastSignInAt: firebaseUser.metadata?.lastSignInTime,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          serverProfile = data.profile;
-          serverIsNew = Boolean(data.isNewUser);
-        }
-      } catch {
-        // Fall back gracefully to local metadata if server temporarily unreachable
-        if (!options.isNewRegistration && firebaseUser.metadata?.creationTime) {
+      const apiResult = await tryApiJson("/api/auth/session-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid,
+          email,
+          displayName,
+          isNewRegistration: Boolean(options.isNewRegistration),
+          isExplicitLogin: Boolean(options.isExplicitLogin),
+          accountCreatedAt: firebaseUser.metadata?.creationTime,
+          lastSignInAt: firebaseUser.metadata?.lastSignInTime,
+        }),
+      });
+
+      if (apiResult.available && apiResult.ok) {
+        serverProfile = apiResult.data.profile;
+        serverIsNew = Boolean(apiResult.data.isNewUser);
+        if (serverProfile) writeStaticProfile(hydrateStaticProfile(serverProfile));
+      } else {
+        const staticMap = readStaticProfiles();
+        const stored = staticMap[uid];
+        if (stored) {
+          const updatedStored = hydrateStaticProfile({
+            ...stored,
+            displayName: displayName || stored.displayName,
+            loginCount: options.isExplicitLogin ? (stored.loginCount || 1) + 1 : stored.loginCount || 1,
+            lastLoginAt: options.isExplicitLogin ? new Date().toISOString() : stored.lastLoginAt,
+          });
+          writeStaticProfile(updatedStored);
+          serverProfile = updatedStored;
+          serverIsNew = !updatedStored.onboardingCompleted;
+        } else if (!options.isNewRegistration && firebaseUser.metadata?.creationTime) {
           const createdMs = new Date(firebaseUser.metadata.creationTime).getTime();
           const lastSignInMs = firebaseUser.metadata.lastSignInTime
             ? new Date(firebaseUser.metadata.lastSignInTime).getTime()
@@ -204,16 +293,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const resolvedProfile: UserSessionProfile = serverProfile || {
-        uid,
-        email,
-        displayName,
-        onboardingCompleted,
-        hasSeenHyStudio: onboardingCompleted,
-        loginCount: onboardingCompleted ? 2 : 1,
-        createdAt: firebaseUser.metadata?.creationTime || new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
-      };
+      const resolvedProfile: UserSessionProfile = hydrateStaticProfile(
+        serverProfile || {
+          uid,
+          email,
+          displayName,
+          onboardingCompleted,
+          hasSeenHyStudio: onboardingCompleted,
+          loginCount: onboardingCompleted ? 2 : 1,
+          createdAt: firebaseUser.metadata?.creationTime || new Date().toISOString(),
+          lastLoginAt: new Date().toISOString(),
+        }
+      );
+      writeStaticProfile(resolvedProfile);
 
       setUserProfile(resolvedProfile);
       lastSyncedUidRef.current = uid;
@@ -321,20 +413,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore
     }
 
-    try {
-      await fetch("/api/auth/complete-onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uid: activeUser.uid,
-          email: activeUser.email,
-          displayName: activeUser.displayName,
-          markStudioSeen: false,
-        }),
-      });
-    } catch {
-      // Persisted locally as fallback
-    }
+    setUserProfile((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, onboardingCompleted: true };
+      writeStaticProfile(updated);
+      return updated;
+    });
+
+    await tryApiJson("/api/auth/complete-onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: activeUser.uid,
+        email: activeUser.email,
+        displayName: activeUser.displayName,
+        markStudioSeen: false,
+      }),
+    });
   }, [user]);
 
   const completeHyStudioIntro = useCallback(async () => {
@@ -351,24 +446,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore
     }
 
-    setUserProfile((prev) =>
-      prev ? { ...prev, onboardingCompleted: true, hasSeenHyStudio: true } : prev
-    );
+    setUserProfile((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, onboardingCompleted: true, hasSeenHyStudio: true };
+      writeStaticProfile(updated);
+      return updated;
+    });
 
-    try {
-      await fetch("/api/auth/complete-onboarding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uid: activeUser.uid,
-          email: activeUser.email,
-          displayName: activeUser.displayName,
-          markStudioSeen: true,
-        }),
-      });
-    } catch {
-      // Persisted locally as fallback
-    }
+    await tryApiJson("/api/auth/complete-onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: activeUser.uid,
+        email: activeUser.email,
+        displayName: activeUser.displayName,
+        markStudioSeen: true,
+      }),
+    });
   }, [user]);
 
   const dismissReturningWelcome = useCallback(() => {
@@ -458,16 +552,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) {
       explicitAuthInFlightRef.current = true;
       try {
-        const res = await fetch("/api/auth/local-login", {
+        const apiResult = await tryApiJson("/api/auth/local-login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password: pass }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || "فشل تسجيل الدخول");
+
+        let profile: UserSessionProfile;
+        if (apiResult.available) {
+          if (!apiResult.ok) {
+            throw new Error(apiResult.data?.error || "فشل تسجيل الدخول");
+          }
+          profile = hydrateStaticProfile(apiResult.data.profile);
+        } else {
+          const normalized = email.trim().toLowerCase();
+          const creds = readStaticCreds();
+          const cred = creds[normalized];
+          if (!cred || cred.password !== pass) {
+            throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+          }
+          const profiles = readStaticProfiles();
+          const now = new Date().toISOString();
+          const existing = profiles[cred.uid];
+          profile = hydrateStaticProfile(
+            existing
+              ? { ...existing, loginCount: (existing.loginCount || 1) + 1, lastLoginAt: now }
+              : {
+                  uid: cred.uid,
+                  email: normalized,
+                  displayName: normalized.split("@")[0] || "عضو",
+                  onboardingCompleted: true,
+                  hasSeenHyStudio: true,
+                  loginCount: 2,
+                  createdAt: now,
+                  lastLoginAt: now,
+                }
+          );
         }
-        const profile: UserSessionProfile = data.profile;
+
+        writeStaticProfile(profile);
         const localUser = {
           uid: profile.uid,
           email: profile.email,
@@ -483,7 +606,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!profile.onboardingCompleted) {
           setAuthStatus("new_user");
           setWelcomeStage("new_user_welcome");
-        } else {
+        } else if (profile.settings?.showReturningWelcome !== false) {
           try {
             sessionStorage.setItem(`${SESSION_WELCOMED_PREFIX}${profile.uid}`, "1");
           } catch {
@@ -491,6 +614,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setAuthStatus("returning_user");
           setWelcomeStage("returning_welcome");
+        } else {
+          setAuthStatus("active_session");
+          setWelcomeStage("none");
         }
 
         toast({
@@ -536,16 +662,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!auth) {
       explicitAuthInFlightRef.current = true;
       try {
-        const res = await fetch("/api/auth/local-register", {
+        const apiResult = await tryApiJson("/api/auth/local-register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, password: pass, displayName }),
         });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || "فشل إنشاء الحساب");
+
+        let profile: UserSessionProfile;
+        if (apiResult.available) {
+          if (!apiResult.ok) {
+            throw new Error(apiResult.data?.error || "فشل إنشاء الحساب");
+          }
+          profile = hydrateStaticProfile(apiResult.data.profile);
+        } else {
+          const normalized = email.trim().toLowerCase();
+          if (!normalized || !pass || pass.length < 6) {
+            throw new Error("البريد الإلكتروني وكلمة المرور (6 أحرف على الأقل) مطلوبان.");
+          }
+          const creds = readStaticCreds();
+          if (creds[normalized]) {
+            throw new Error("هذا البريد الإلكتروني مسجل بالفعل.");
+          }
+          const now = new Date().toISOString();
+          const uid = `hy-local-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+          writeStaticCred(normalized, uid, pass);
+          profile = hydrateStaticProfile({
+            uid,
+            email: normalized,
+            displayName: displayName.trim() || normalized.split("@")[0] || "عضو",
+            onboardingCompleted: false,
+            hasSeenHyStudio: false,
+            loginCount: 1,
+            createdAt: now,
+            lastLoginAt: now,
+          });
         }
-        const profile: UserSessionProfile = data.profile;
+
+        writeStaticProfile(profile);
         const localUser = {
           uid: profile.uid,
           email: profile.email,
@@ -620,17 +773,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     explicitAuthInFlightRef.current = true;
 
     try {
-      const res = await fetch("/api/auth/quick-register", {
+      const apiResult = await tryApiJson("/api/auth/quick-register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ displayName }),
       });
-      const data = await res.json();
-      if (!res.ok || !data?.profile) {
-        throw new Error(data?.error || "تعذر إنشاء الحساب الجديد");
+
+      let profile: UserSessionProfile;
+      if (apiResult.available) {
+        if (!apiResult.ok || !apiResult.data?.profile) {
+          throw new Error(apiResult.data?.error || "تعذر إنشاء الحساب الجديد");
+        }
+        profile = hydrateStaticProfile(apiResult.data.profile);
+      } else {
+        const shortId = Math.random().toString(16).slice(2, 8).toUpperCase();
+        const now = new Date().toISOString();
+        profile = hydrateStaticProfile({
+          uid: `hy-${shortId.toLowerCase()}-${Date.now().toString(36)}`,
+          email: `player.${shortId.toLowerCase()}@hy-academy.local`,
+          displayName: displayName?.trim() || `لاعب ${shortId}`,
+          onboardingCompleted: false,
+          hasSeenHyStudio: false,
+          loginCount: 1,
+          createdAt: now,
+          lastLoginAt: now,
+        });
       }
 
-      const profile: UserSessionProfile = data.profile;
+      writeStaticProfile(profile);
       const quickUser = {
         uid: profile.uid,
         email: profile.email,
@@ -667,7 +837,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (patch: ProfileUpdatePayload): Promise<UserSessionProfile | null> => {
       if (!user) return null;
       try {
-        const res = await fetch(`/api/profile/${encodeURIComponent(user.uid)}`, {
+        const apiResult = await tryApiJson(`/api/profile/${encodeURIComponent(user.uid)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -675,12 +845,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ...patch,
           }),
         });
-        const data = await res.json();
-        if (!res.ok || !data?.profile) {
-          throw new Error(data?.error || "تعذر حفظ التغييرات");
+
+        let updated: UserSessionProfile;
+        if (apiResult.available) {
+          if (!apiResult.ok || !apiResult.data?.profile) {
+            throw new Error(apiResult.data?.error || "تعذر حفظ التغييرات");
+          }
+          updated = hydrateStaticProfile(apiResult.data.profile);
+        } else {
+          const now = new Date().toISOString();
+          const staticMap = readStaticProfiles();
+          const baseProfile = hydrateStaticProfile(
+            staticMap[user.uid] ||
+              userProfile || {
+                uid: user.uid,
+                email: user.email || "",
+                displayName: user.displayName || "عضو",
+                onboardingCompleted: true,
+                hasSeenHyStudio: true,
+                loginCount: 1,
+                createdAt: now,
+                lastLoginAt: now,
+              }
+          );
+
+          if (patch.displayName && patch.displayName.trim()) {
+            baseProfile.displayName = patch.displayName.trim().slice(0, 60);
+          }
+          if (patch.settings) {
+            baseProfile.settings = { ...baseProfile.settings, ...patch.settings };
+          }
+
+          const completedCourses = new Set(patch.completedCourses ?? baseProfile.completedCourses ?? []);
+          const completedLessons = new Set(patch.completedLessons ?? baseProfile.completedLessons ?? []);
+          const courseCompletions: Record<string, string> = {
+            ...(baseProfile.courseCompletions ?? {}),
+          };
+
+          if (patch.toggleCourseId) {
+            const course = ACADEMY_COURSES.find((c) => c.id === patch.toggleCourseId);
+            if (completedCourses.has(patch.toggleCourseId)) {
+              completedCourses.delete(patch.toggleCourseId);
+              delete courseCompletions[patch.toggleCourseId];
+              course?.lessons.forEach((l) => completedLessons.delete(`${course.id}:${l.id}`));
+            } else {
+              completedCourses.add(patch.toggleCourseId);
+              courseCompletions[patch.toggleCourseId] = now;
+              course?.lessons.forEach((l) => completedLessons.add(`${course.id}:${l.id}`));
+            }
+          }
+
+          if (patch.toggleLessonKey && patch.toggleLessonKey.includes(":")) {
+            const [cId, lId] = patch.toggleLessonKey.split(":");
+            const course = ACADEMY_COURSES.find((c) => c.id === cId);
+            if (course && course.lessons.some((l) => l.id === lId)) {
+              if (completedLessons.has(patch.toggleLessonKey)) {
+                completedLessons.delete(patch.toggleLessonKey);
+              } else {
+                completedLessons.add(patch.toggleLessonKey);
+              }
+              if (course.lessons.every((l) => completedLessons.has(`${course.id}:${l.id}`))) {
+                completedCourses.add(course.id);
+                if (!courseCompletions[course.id]) courseCompletions[course.id] = now;
+              } else {
+                completedCourses.delete(course.id);
+                delete courseCompletions[course.id];
+              }
+            }
+          }
+
+          baseProfile.completedCourses = Array.from(completedCourses);
+          baseProfile.completedLessons = Array.from(completedLessons);
+          baseProfile.courseCompletions = courseCompletions;
+          updated = hydrateStaticProfile(baseProfile);
         }
 
-        const updated: UserSessionProfile = data.profile;
+        writeStaticProfile(updated);
         setUserProfile(updated);
 
         if (patch.displayName && patch.displayName.trim()) {
@@ -708,7 +948,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [user, toast]
+    [user, userProfile, toast]
   );
 
   const replayWelcomeExperience = useCallback(

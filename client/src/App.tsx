@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react";
-import { Switch, Route, useLocation } from "wouter";
+import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -60,6 +60,7 @@ function Router() {
       >
         <Switch location={location}>
           <Route path="/" component={Home} />
+          <Route path="/index.html" component={Home} />
           <Route path="/auth" component={AuthPage} />
           <ProtectedRoute path="/services" component={Services} />
           <ProtectedRoute path="/pricing" component={Pricing} />
@@ -145,11 +146,15 @@ function AppShell() {
   );
 }
 
+const routerBase = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <AppShell />
+        <WouterRouter base={routerBase}>
+          <AppShell />
+        </WouterRouter>
       </AuthProvider>
     </QueryClientProvider>
   );
