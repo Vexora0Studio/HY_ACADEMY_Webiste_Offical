@@ -45,6 +45,10 @@ export const getQueryFn: <T>(options: {
     }
 
     await throwIfResNotOk(res);
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error("خدمة الخادم الخلفي غير متصلة حالياً (يرجى ربط VITE_API_BASE_URL).");
+    }
     return await res.json();
   };
 

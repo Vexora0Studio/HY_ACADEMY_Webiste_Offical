@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { resolveApiUrl } from "@/lib/queryClient";
 
 export function useAiChat(options?: { systemInstruction?: string }) {
   const [isPending, setIsPending] = useState(false);
@@ -14,7 +15,7 @@ export function useAiChat(options?: { systemInstruction?: string }) {
     let fullText = "";
 
     try {
-      const response = await fetch("/api/ai/chat", {
+      const response = await fetch(resolveApiUrl("/api/ai/chat"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -26,13 +27,20 @@ export function useAiChat(options?: { systemInstruction?: string }) {
         }),
       });
 
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("text/html")) {
+        throw new Error("خدمة الذكاء الاصطناعي تتطلب ربط الخادم الخارجي (Backend) عبر VITE_API_BASE_URL.");
+      }
+
       if (!response.ok) {
-        let errMsg = "Failed to query server AI";
+        let errMsg = "تعذر الاتصال بخادم الذكاء الاصطناعي.";
         try {
-          const errData = await response.json();
-          errMsg = errData.error || errMsg;
+          if (contentType.includes("application/json")) {
+            const errData = await response.json();
+            errMsg = errData.error || errMsg;
+          }
         } catch {
-          // ignore
+          // ignore parse error
         }
         throw new Error(errMsg);
       }

@@ -21,6 +21,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 
+import { useToast } from "@/hooks/use-toast";
+import fileCoverPmnc from "@assets/5_1768835713662.png";
+import fileCoverErrors from "@assets/6_1768835713703.png";
+import fileCoverQualifiers from "@assets/8_1768835713720.png";
+import fileCoverGroups from "@assets/9_1768835713734.png";
+
 const files = [
   {
     id: "pmnc-tips",
@@ -29,8 +35,8 @@ const files = [
     author: "Coach HAMZAWY",
     type: "Tactical Guide",
     size: "2.4 MB",
-    whatsapp: "https://wa.me/201022186245?text=أريد الحصول على ملف: أهم نصائح للـ PMNC",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495046732382470305/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d245&is=69e380c5&hm=9eea9308d8e7d1340845e02e67a1a90223d0f6e92b3204099b73c8ae88ac452f&",
+    whatsapp: `https://wa.me/201022186245?text=${encodeURIComponent("أريد الحصول على ملف: أهم نصائح للـ PMNC")}`,
+    image: fileCoverPmnc,
     category: "Pro Settings"
   },
   {
@@ -40,8 +46,8 @@ const files = [
     author: "Coach HAMZAWY",
     type: "Psychology",
     size: "1.8 MB",
-    whatsapp: "https://wa.me/201022186245?text=أريد الحصول على ملف: أهم الأخطاء التي يقع فيها الجميع",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495046989975650365/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d283&is=69e38103&hm=2544f850d567eea4d44eb6f749f3fca61086c19ba1a23d181be343c810aa8bf0&",
+    whatsapp: `https://wa.me/201022186245?text=${encodeURIComponent("أريد الحصول على ملف: أهم الأخطاء التي يقع فيها الجميع")}`,
+    image: fileCoverErrors,
     category: "Game Sense"
   },
   {
@@ -51,8 +57,8 @@ const files = [
     author: "Coach HAMZAWY",
     type: "Strategy",
     size: "3.1 MB",
-    whatsapp: "https://wa.me/201022186245?text=أريد الحصول على ملف: مرحلة التصفيات - دليل شامل",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495047626008039444/IMG__.jpg?ex=69e4d31a&is=69e3819a&hm=471227ff2019ab49750529aa800e31b8078999baf6a5c9347ac0d305bbbdf02b&",
+    whatsapp: `https://wa.me/201022186245?text=${encodeURIComponent("أريد الحصول على ملف: مرحلة التصفيات - دليل شامل")}`,
+    image: fileCoverQualifiers,
     category: "Tournament"
   },
   {
@@ -62,16 +68,40 @@ const files = [
     author: "Coach HAMZAWY",
     type: "Leadership",
     size: "2.7 MB",
-    whatsapp: "https://wa.me/201022186245?text=أريد الحصول على ملف: دليل نجاحك في المجموعات",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495047185975345162/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d2b1&is=69e38131&hm=b44cc82f9adc1c7e5e4e916cee34a504bf84598c1f02bfba73256186e52f1558&",
+    whatsapp: `https://wa.me/201022186245?text=${encodeURIComponent("أريد الحصول على ملف: دليل نجاحك في المجموعات")}`,
+    image: fileCoverGroups,
     category: "Teamwork"
   }
 ];
 
 export default function Files() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const isAdmin = user?.email === "Fares.admin@gmail.com" || user?.email === "hamzawy.owner@gmail.com";
   const [searchTerm, setSearchTerm] = useState("");
+
+  const handleShareFile = async (fileTitle: string) => {
+    const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `HY ACADEMY — ${fileTitle}`,
+          text: `اطلع على دليل: ${fileTitle} في الأرشيف التكتيكي لأكاديمية HY`,
+          url: shareUrl,
+        });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${fileTitle} — ${shareUrl}`);
+        toast({
+          title: "تم نسخ رابط الملف",
+          description: `يمكنك الآن مشاركة "${fileTitle}" بسهولة.`,
+        });
+      }
+    } catch {
+      // User dismissed share sheet cleanly
+    }
+  };
 
   const filteredFiles = files.filter(f => 
     f.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -208,7 +238,14 @@ export default function Files() {
                                 <MessageCircle size={16} /> طلب الملف فوري
                               </a>
                            </Button>
-                           <Button variant="outline" size="icon" className="h-12 w-12 rounded-2xl border-white/10 hover:bg-white/5 group-hover:border-primary/30 transition-all">
+                           <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => handleShareFile(file.title)}
+                              aria-label={`مشاركة ${file.title}`}
+                              className="h-12 w-12 rounded-2xl border-white/10 hover:bg-white/5 group-hover:border-primary/30 transition-all"
+                           >
                               <Share2 size={16} />
                            </Button>
                         </div>

@@ -1,0 +1,23 @@
+{
+  "name": "hy-academy-mobile",
+  "version": "1.0.0",
+  "description": "تطبيق الهاتف الرسمي (Android & iOS) لمنصة HY ACADEMY",
+  "author": "HY Studio",
+  "license": "MIT",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "add:android": "cap add android",
+    "add:ios": "cap add ios",
+    "sync": "npm run prepare:web && cap sync",
+    "sync:android": "npm run prepare:web && cap sync android",
+    "sync:ios": "npm run prepare:web && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/ios": "^7.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0"
+  }
+}

@@ -965,7 +965,7 @@ export default function Pricing() {
 
                   <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto shrink-0">
                     <a
-                      href="https://wa.me/201022186245?text=مرحباً%20كوتش%20حمزاوي،%20لدي%20استفسار%20بخصوص%20قوانين%20التدريب"
+                      href={`https://wa.me/201022186245?text=${encodeURIComponent("مرحباً كوتش حمزاوي، لدي استفسار بخصوص قوانين التدريب")}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-primary text-black font-black text-xs md:text-sm hover:scale-105 active:scale-95 transition-all shadow-[0_0_20px_rgba(34,197,94,0.25)]"

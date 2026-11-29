@@ -40,14 +40,16 @@ export default function Home() {
         
         <div className="container mx-auto px-4 relative z-10 text-center">
           {isAdmin && (
-            <Button 
-              variant="secondary" 
-              className="mb-8 bg-black/80 text-white border border-white/20 hover:bg-zinc-900 hy-btn-3d"
-              size="sm"
-            >
-              <Edit3 className="w-4 h-4 ml-2" />
-              تعديل الصفحة الرئيسية
-            </Button>
+            <Link href={user?.email === "Fares.admin@gmail.com" ? "/admin/edit" : "/admin/inbox"}>
+              <Button 
+                variant="secondary" 
+                className="mb-8 bg-black/80 text-white border border-white/20 hover:bg-zinc-900 hy-btn-3d"
+                size="sm"
+              >
+                <Edit3 className="w-4 h-4 ml-2" />
+                تعديل الصفحة الرئيسية
+              </Button>
+            </Link>
           )}
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -192,10 +194,9 @@ export default function Home() {
               <div className="relative group overflow-hidden rounded-[2.5rem] border border-white/10 shadow-[0_0_50px_rgba(34,197,94,0.15)] hover:shadow-[0_0_80px_rgba(34,197,94,0.3)] transition-all duration-700">
                   <div className="absolute inset-0 bg-scanlines z-10 pointer-events-none opacity-20" />
                   <img 
-                    src="https://cdn.discordapp.com/attachments/1422490960167702553/1494973768865546290/IMG_20251101_041022_375.webp?ex=69e48e51&is=69e33cd1&hm=318b6ac86946ffea267d7c524807ffa8ac6ee089dbeefce5e126c5f1ec5ab178&" 
+                    src={`${import.meta.env.BASE_URL}images/hy-logo.jpg`}
                     alt="HY ACADEMY PREVIEW"
                     className="w-full h-auto object-cover transform scale-100 group-hover:scale-105 transition-transform duration-1000"
-                    referrerPolicy="no-referrer"
                     loading="eager"
                     decoding="async"
                   />

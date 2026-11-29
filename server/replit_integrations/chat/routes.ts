@@ -9,7 +9,7 @@ const getChatModel = () => {
   }
   const genAI = new GoogleGenerativeAI(apiKey);
   return genAI.getGenerativeModel({ 
-    model: "gemini-1.5-flash",
+    model: "gemini-4-hydrogen",
     systemInstruction: "أنت المساعد الذكي لـ HY ACADEMY. ساعد المستخدمين في استفساراتهم حول الأكاديمية بأسلوب احترافي وودود باللغة العربية.",
   });
 };

@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 
@@ -12,8 +13,12 @@ export default function NotFound() {
           </div>
 
           <p className="mt-4 text-sm text-gray-600">
-            Did you forget to add the page to the router?
+            لم يتم العثور على الصفحة المطلوبة.
           </p>
+
+          <Link href="/" className="mt-6 inline-block text-sm font-bold text-primary hover:underline">
+            العودة إلى الصفحة الرئيسية ←
+          </Link>
         </CardContent>
       </Card>
     </div>

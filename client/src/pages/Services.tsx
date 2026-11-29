@@ -76,7 +76,7 @@ const services = [
     gradient: "from-amber-500/20 via-amber-500/5 to-transparent",
     accent: "text-amber-500",
     badge: "HY ACADEMY",
-    whatsapp: "https://wa.me/201022186245?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%A8%D8%A7%D9%82%D8%A7%D8%AA%20%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%20%D8%A8%D8%A8%D8%AC%D9%8I%20%D8%A7%D8%AD%D8%AA%D8%B1%D8%A7%D9%81%D9%8I%D8%A9",
+    whatsapp: `https://wa.me/201022186245?text=${encodeURIComponent("أريد الاستفسار عن باقات تدريب ببجي احترافية")}`,
     btnColor: "bg-amber-500 text-black hover:bg-amber-400 shadow-[0_10px_30px_rgba(245,158,11,0.2)]"
   }
 ];

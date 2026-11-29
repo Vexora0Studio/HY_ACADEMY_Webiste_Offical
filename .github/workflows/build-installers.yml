@@ -1,0 +1,165 @@
+name: Build HY ACADEMY Native Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  VITE_BASE_PATH: /
+  VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+  VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+  VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+  VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+  VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+  VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+  VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+
+jobs:
+  build-linux:
+    name: Linux (AppImage & DEB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install root dependencies
+        run: npm ci || npm install
+      - name: Install desktop dependencies
+        run: npm --prefix apps/desktop ci || npm --prefix apps/desktop install
+      - name: Build Linux AppImage and DEB
+        run: npm --prefix apps/desktop run build:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-academy-linux
+          path: |
+            releases/desktop/*.AppImage
+            releases/desktop/*.deb
+
+  build-windows:
+    name: Windows (EXE & MSI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install root dependencies
+        run: npm ci || npm install
+      - name: Install desktop dependencies
+        run: npm --prefix apps/desktop ci || npm --prefix apps/desktop install
+      - name: Build Windows EXE (NSIS) and MSI
+        run: npm --prefix apps/desktop run build:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-academy-windows
+          path: |
+            releases/desktop/*.exe
+            releases/desktop/*.msi
+
+  build-macos:
+    name: macOS (DMG)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install root dependencies
+        run: npm ci || npm install
+      - name: Install desktop dependencies
+        run: npm --prefix apps/desktop ci || npm --prefix apps/desktop install
+      - name: Build macOS DMG
+        run: npm --prefix apps/desktop run build:mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-academy-macos
+          path: releases/desktop/*.dmg
+
+  build-android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: Install root & mobile dependencies
+        run: |
+          npm ci || npm install
+          npm --prefix apps/mobile ci || npm --prefix apps/mobile install
+      - name: Sync Capacitor Android web assets
+        run: npm --prefix apps/mobile run sync:android
+      - name: Build Android APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Stage APK artifact
+        run: |
+          mkdir -p releases/mobile
+          cp apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk releases/mobile/HY-ACADEMY.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-academy-android
+          path: releases/mobile/HY-ACADEMY.apk
+
+  build-ios:
+    name: iOS (XCArchive & Unsigned IPA)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install root & mobile dependencies
+        run: |
+          npm ci || npm install
+          npm --prefix apps/mobile ci || npm --prefix apps/mobile install
+      - name: Install CocoaPods & sync iOS
+        run: npm --prefix apps/mobile run sync:ios
+      - name: Archive iOS App (unsigned for TestFlight/App Store re-signing)
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath "$RUNNER_TEMP/HY-ACADEMY.xcarchive" archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$RUNNER_TEMP/HY-ACADEMY.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/Payload/App.app"
+          (cd "$RUNNER_TEMP" && zip -r HY-ACADEMY-unsigned.ipa Payload)
+      - name: Stage iOS artifact
+        run: |
+          mkdir -p releases/mobile
+          cp "$RUNNER_TEMP/HY-ACADEMY-unsigned.ipa" releases/mobile/HY-ACADEMY-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-academy-ios
+          path: releases/mobile/HY-ACADEMY-unsigned.ipa
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-linux, build-windows, build-macos, build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

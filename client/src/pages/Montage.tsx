@@ -4,21 +4,38 @@ import { Video, Scissors, Wand2, Sparkles, MessageCircle, Edit3, Play, Pause, Vo
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { ADMIN_EMAILS } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import tplImg1 from "@assets/5_1768835713662.png";
+import tplImg2 from "@assets/6_1768835713703.png";
+import tplImg3 from "@assets/8_1768835713720.png";
+import tplImg4 from "@assets/9_1768835713734.png";
 
 // Video Project Card Component with custom controls
 const VideoProjectCard = forwardRef<HTMLDivElement, { template: any, index: number }>(({ template, index }, ref) => {
+  const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(1);
   const [progress, setProgress] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(!template.videoUrl);
 
   const togglePlay = () => {
+    if (videoFailed || !template.videoUrl) {
+      setIsPlaying((prev) => !prev);
+      if (!isPlaying) {
+        toast({
+          title: template.title,
+          description: "اضغط على «طلب هذا القالب» لمعاينة نماذج 4K كاملة والتنفيذ المباشر.",
+        });
+      }
+      return;
+    }
     if (videoRef.current) {
       if (isPlaying) {
         videoRef.current.pause();
       } else {
-        videoRef.current.play().catch(e => console.log("Auto-play blocked"));
+        videoRef.current.play().catch(() => {});
       }
       setIsPlaying(!isPlaying);
     }
@@ -83,18 +100,28 @@ const VideoProjectCard = forwardRef<HTMLDivElement, { template: any, index: numb
       }}
     >
       <div className="relative aspect-[9/16] rounded-[2.5rem] overflow-hidden border border-white/10 group-hover:border-primary/40 transition-all duration-500 shadow-2xl bg-zinc-900">
-        {/* Actual Video Element */}
-        <video 
-          ref={videoRef}
-          src={template.videoUrl || "https://assets.mixkit.co/videos/preview/mixkit-gaming-monitor-at-night-42284-large.mp4"}
-          poster={template.image}
-          className="w-full h-full object-cover transform scale-100 group-hover:scale-105 transition-transform duration-700"
-          onTimeUpdate={handleProgress}
-          playsInline
-          loop
-          muted={isMuted}
-          preload="metadata"
-        />
+        {!videoFailed && template.videoUrl ? (
+          <video 
+            ref={videoRef}
+            src={template.videoUrl}
+            poster={template.image}
+            className="w-full h-full object-cover transform scale-100 group-hover:scale-105 transition-transform duration-700"
+            onTimeUpdate={handleProgress}
+            onError={() => setVideoFailed(true)}
+            playsInline
+            loop
+            muted={isMuted}
+            preload="metadata"
+          />
+        ) : (
+          <img
+            src={template.image}
+            alt={template.title}
+            className={`w-full h-full object-cover transform transition-transform duration-700 ${isPlaying ? "scale-110" : "scale-100 group-hover:scale-105"}`}
+            loading="lazy"
+            decoding="async"
+          />
+        )}
         
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
 
@@ -171,8 +198,14 @@ const VideoProjectCard = forwardRef<HTMLDivElement, { template: any, index: numb
             ))}
           </ul>
 
-          <Button className="w-full h-12 rounded-xl bg-primary text-black hover:scale-[1.02] transition-all font-black italic uppercase text-xs shadow-[0_5px_15px_rgba(34,197,94,0.3)]">
-            طلب هذا القالب
+          <Button asChild className="w-full h-12 rounded-xl bg-primary text-black hover:scale-[1.02] transition-all font-black italic uppercase text-xs shadow-[0_5px_15px_rgba(34,197,94,0.3)]">
+            <a
+              href={`https://wa.me/966594060370?text=${encodeURIComponent(`مرحباً، أرغب بطلب قالب المونتاج: ${template.title} (${template.category})`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              طلب هذا القالب
+            </a>
           </Button>
         </div>
       </div>
@@ -215,7 +248,7 @@ const videoTemplates = [
     title: "Tactical Frag",
     category: "Aggressive",
     dateAdded: "2024-03-20",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495046732382470305/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d245&is=69e380c5&hm=9eea9308d8e7d1340845e02e67a1a90223d0f6e92b3204099b73c8ae88ac452f&",
+    image: tplImg1,
     features: ["Sync With Kill", "Fast Cuts", "Heavy Bass"]
   },
   {
@@ -223,7 +256,7 @@ const videoTemplates = [
     title: "Cinematic Story",
     category: "Slow-Mo",
     dateAdded: "2024-03-15",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495046989975650365/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d283&is=69e38103&hm=2544f850d567eea4d44eb6f749f3fca61086c19ba1a23d181be343c810aa8bf0&",
+    image: tplImg2,
     features: ["4K Render", "Color Grading", "Orchestral Music"]
   },
   {
@@ -231,7 +264,7 @@ const videoTemplates = [
     title: "TikTok Viral",
     category: "Vertical",
     dateAdded: "2024-03-25",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495047185975345162/Screenshot_------_c37d74246d9c81aa0bb824b57eaf7062.jpg?ex=69e4d2b1&is=69e38131&hm=b44cc82f9adc1c7e5e4e916cee34a504bf84598c1f02bfba73256186e52f1558&",
+    image: tplImg3,
     features: ["Auto Captions", "Trending Effects", "9:16 Ratio"]
   },
   {
@@ -239,7 +272,7 @@ const videoTemplates = [
     title: "Squad Sync",
     category: "Teamwork",
     dateAdded: "2024-03-10",
-    image: "https://cdn.discordapp.com/attachments/1422490960167702553/1495047626008039444/IMG__.jpg?ex=69e4d31a&is=69e3819a&hm=471227ff2019ab49750529aa800e31b8078999baf6a5c9347ac0d305bbbdf02b&",
+    image: tplImg4,
     features: ["Split Screen", "Voice Coms", "Multi-Angle"]
   }
 ];
@@ -393,10 +426,21 @@ export default function Montage() {
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-               <Button className="h-16 px-10 rounded-2xl bg-primary text-black font-black text-lg hover:scale-105 transition-all shadow-[0_10px_40px_rgba(34,197,94,0.3)] gap-3">
-                  ابدأ مشروعك الاحترافي <Video size={20} />
+               <Button asChild className="h-16 px-10 rounded-2xl bg-primary text-black font-black text-lg hover:scale-105 transition-all shadow-[0_10px_40px_rgba(34,197,94,0.3)] gap-3">
+                  <a
+                    href={`https://wa.me/966594060370?text=${encodeURIComponent("مرحباً، أود بدء مشروع مونتاج احترافي عبر استوديو HY")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    ابدأ مشروعك الاحترافي <Video size={20} />
+                  </a>
                </Button>
-               <Button variant="ghost" className="h-16 px-10 rounded-2xl border border-white/10 text-white font-bold text-lg hover:bg-white/5 gap-3">
+               <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => document.getElementById("montage-templates")?.scrollIntoView({ behavior: "smooth" })}
+                  className="h-16 px-10 rounded-2xl border border-white/10 text-white font-bold text-lg hover:bg-white/5 gap-3"
+               >
                   مشاهدة نماذج العمل <Play size={20} className="fill-current" />
                </Button>
             </div>
@@ -460,7 +504,7 @@ export default function Montage() {
       </section>
 
       {/* Templates Showcase */}
-      <section className="py-24 container mx-auto px-4 relative">
+      <section id="montage-templates" className="py-24 container mx-auto px-4 relative">
          <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 blur-[120px] rounded-full -z-10" />
          
          <div className="flex flex-col md:flex-row items-center justify-between mb-16 gap-8 text-center md:text-right">
@@ -600,8 +644,14 @@ export default function Montage() {
                      ))}
                   </div>
                   
-                  <Button className={`w-full h-14 rounded-2xl font-black italic uppercase tracking-widest transition-all ${pkg.recommended ? 'bg-primary text-black shadow-lg shadow-primary/20' : 'bg-white/5 text-white hover:bg-white/10 border border-white/10'}`}>
-                     اختيار الباقة
+                  <Button asChild className={`w-full h-14 rounded-2xl font-black italic uppercase tracking-widest transition-all ${pkg.recommended ? 'bg-primary text-black shadow-lg shadow-primary/20' : 'bg-white/5 text-white hover:bg-white/10 border border-white/10'}`}>
+                     <a
+                       href={`https://wa.me/966594060370?text=${encodeURIComponent(`مرحباً، أود حجز باقة المونتاج: ${pkg.name} ($${pkg.price})`)}`}
+                       target="_blank"
+                       rel="noopener noreferrer"
+                     >
+                       اختيار الباقة
+                     </a>
                   </Button>
                </motion.div>
             ))}
@@ -680,7 +730,7 @@ export default function Montage() {
                   <div className="flex -space-x-3 mb-2">
                      {[1,2,3,4].map(i => (
                         <div key={i} className="w-10 h-10 rounded-full border-2 border-zinc-900 bg-zinc-800 flex items-center justify-center overflow-hidden">
-                           <img src={`https://picsum.photos/seed/${i + 20}/100/100`} alt="Client" className="w-full h-full object-cover opacity-80" referrerPolicy="no-referrer" loading="lazy" decoding="async" />
+                           <img src={`${import.meta.env.BASE_URL}images/hy-logo.jpg`} alt="Client" className="w-full h-full object-cover opacity-80" loading="lazy" decoding="async" />
                         </div>
                      ))}
                   </div>

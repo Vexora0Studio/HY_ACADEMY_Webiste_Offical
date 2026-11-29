@@ -21,13 +21,47 @@
       "hasSeenHyStudio": true,
       "loginCount": 2,
       "createdAt": "2026-11-27T17:36:05.615Z",
-      "lastLoginAt": "2026-11-27T17:36:05.615Z"
+      "lastLoginAt": "2026-11-27T17:36:05.615Z",
+      "completedCourses": [],
+      "courseCompletions": {},
+      "completedLessons": [],
+      "settings": {
+        "gamingTag": "",
+        "preferredRole": "IGL",
+        "preferredDevice": "phone",
+        "bio": "",
+        "emailNotifications": true,
+        "trainingReminders": true,
+        "showReturningWelcome": true
+      }
+    },
+    "admin-hamzawy.owner@gmail.com": {
+      "uid": "admin-hamzawy.owner@gmail.com",
+      "email": "hamzawy.owner@gmail.com",
+      "displayName": "hamzawy.owner",
+      "onboardingCompleted": true,
+      "hasSeenHyStudio": true,
+      "loginCount": 2,
+      "createdAt": "2026-11-27T18:23:02.947Z",
+      "lastLoginAt": "2026-11-27T18:23:02.947Z",
+      "completedCourses": [],
+      "courseCompletions": {},
+      "completedLessons": [],
+      "settings": {
+        "gamingTag": "",
+        "preferredRole": "IGL",
+        "preferredDevice": "phone",
+        "bio": "",
+        "emailNotifications": true,
+        "trainingReminders": true,
+        "showReturningWelcome": true
+      }
     }
   },
   "localCredentials": {},
   "currentIds": {
-    "inquiries": 1,
-    "suggestions": 1,
+    "inquiries": 2,
+    "suggestions": 2,
     "tasks": 1
   }
 }

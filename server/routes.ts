@@ -84,9 +84,52 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  // Health check endpoint for external hosting & uptime verification
+  app.get("/api/health", (_req, res) => {
+    const gmailUser = process.env.GMAIL_USER?.trim();
+    const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
+    res.json({
+      ok: true,
+      service: "hy-academy-api",
+      nodeVersion: process.version,
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== "undefined"),
+      emailConfigured: Boolean(gmailUser && gmailPass),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   // Register AI and integration routes
   registerImageRoutes(app);
   registerGeminiRoutes(app);
+
+  // Inquiry Routes (Contact form & Bug reports)
+  app.post("/api/inquiries", async (req, res) => {
+    try {
+      const result = insertInquirySchema.safeParse(req.body);
+      if (!result.success) {
+        return res.status(400).json({
+          message: result.error.errors[0]?.message || "Invalid inquiry data",
+          field: result.error.errors[0]?.path?.join("."),
+        });
+      }
+
+      const inquiry = await storage.createInquiry(result.data);
+
+      const adminEmail = process.env.GMAIL_USER?.trim();
+      if (adminEmail) {
+        await sendEmail(
+          adminEmail,
+          `New ${inquiry.type} from ${inquiry.name}`,
+          `Name: ${inquiry.name}\nEmail: ${inquiry.email}\nType: ${inquiry.type}\n\nMessage:\n${inquiry.message}`
+        );
+      }
+
+      res.status(201).json(inquiry);
+    } catch (error) {
+      console.error("Create inquiry error:", error);
+      res.status(500).json({ message: "Failed to create inquiry" });
+    }
+  });
 
   // Task Routes
   app.get("/api/tasks", async (_req, res) => {
@@ -277,18 +320,28 @@ export async function registerRoutes(
 
   app.post("/api/suggestions", async (req, res) => {
     try {
-      const suggestion = await storage.createSuggestion(req.body);
-      
-      // Send email notification to admin
-      await sendEmail(
-        process.env.GMAIL_USER!,
-        `New Suggestion from ${suggestion.name}`,
-        `Name: ${suggestion.name}\nEmail: ${suggestion.email}\nWhatsApp: ${suggestion.whatsapp}\nContent: ${suggestion.content}`
-      );
+      const parsed = insertSuggestionSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          message: parsed.error.errors[0]?.message || "Invalid suggestion data",
+          field: parsed.error.errors[0]?.path?.join("."),
+        });
+      }
 
-      res.json(suggestion);
+      const suggestion = await storage.createSuggestion(parsed.data);
+
+      const adminEmail = process.env.GMAIL_USER?.trim();
+      if (adminEmail) {
+        await sendEmail(
+          adminEmail,
+          `New Suggestion from ${suggestion.name}`,
+          `Name: ${suggestion.name}\nEmail: ${suggestion.email}\nWhatsApp: ${suggestion.whatsapp}\nContent: ${suggestion.content}`
+        );
+      }
+
+      res.status(201).json(suggestion);
     } catch (error) {
-      res.status(500).json({ error: "Failed to create suggestion" });
+      res.status(500).json({ message: "Failed to create suggestion" });
     }
   });
 

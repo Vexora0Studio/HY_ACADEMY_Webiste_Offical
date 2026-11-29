@@ -71,7 +71,7 @@ export function registerGeminiRoutes(app: Express): void {
       }
 
       const responseStream = await ai.models.generateContentStream({
-        model: "gemini-3.5-flash",
+        model: "gemini-4-hydrogen",
         contents: [{ role: 'user', parts }],
         config: {
           systemInstruction: systemInstruction || SYSTEM_INSTRUCTION,

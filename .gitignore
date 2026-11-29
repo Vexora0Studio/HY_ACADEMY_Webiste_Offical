@@ -1,0 +1,10 @@
+node_modules/
+apps/**/node_modules/
+apps/desktop/web/
+apps/mobile/web/
+apps/mobile/android/app/src/main/assets/public/
+apps/mobile/ios/App/App/public/
+dist/
+releases/
+.DS_Store
+*.log

@@ -18,10 +18,9 @@ export function Footer() {
               className="w-12 h-12 rounded-lg overflow-hidden border border-primary/20 bg-black/50 p-0.5 group-hover:border-primary/50 transition-colors cursor-pointer"
             >
               <img 
-                src="https://cdn.discordapp.com/attachments/1422490960167702553/1494973768865546290/IMG_20251101_041022_375.webp?ex=69e48e51&is=69e33cd1&hm=318b6ac86946ffea267d7c524807ffa8ac6ee089dbeefce5e126c5f1ec5ab178&" 
+                src={`${import.meta.env.BASE_URL}images/hy-logo.jpg`}
                 alt="HY Academy Logo"
                 className="w-full h-full object-cover rounded-md"
-                referrerPolicy="no-referrer"
                 loading="lazy"
                 decoding="async"
               />

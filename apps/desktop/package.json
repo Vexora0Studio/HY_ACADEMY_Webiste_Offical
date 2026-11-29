@@ -1,0 +1,100 @@
+{
+  "name": "hy-academy-desktop",
+  "version": "1.0.0",
+  "description": "تطبيق سطح المكتب الرسمي لمنصة HY ACADEMY - الإحتراف الإستراتيجي",
+  "author": {
+    "name": "HY Studio",
+    "email": "hyacademy.app@gmail.com"
+  },
+  "homepage": "https://vexora0studio.github.io/HY_ACADEMY_Webiste_Offical/",
+  "license": "MIT",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "start": "npm run prepare:web && electron .",
+    "build:linux": "npm run prepare:web && electron-builder --linux AppImage deb --publish never",
+    "build:win": "npm run prepare:web && electron-builder --win nsis msi --publish never",
+    "build:mac": "npm run prepare:web && electron-builder --mac dmg --publish never"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.hyacademy.desktop",
+    "productName": "HY ACADEMY",
+    "asar": true,
+    "directories": {
+      "output": "../../releases/desktop",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "web/**/*"
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Education",
+      "icon": "assets/icon.png",
+      "synopsis": "HY ACADEMY Strategic Esports Platform",
+      "description": "تطبيق سطح المكتب الرسمي لمنصة HY ACADEMY للتدريب والتحليل والمونتاج والذكاء الاصطناعي.",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "HY ACADEMY",
+          "Comment": "HY ACADEMY | الإحتراف الإستراتيجي",
+          "Categories": "Education;Utility;"
+        }
+      }
+    },
+    "deb": {
+      "compression": "gz"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "msi",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "HY-ACADEMY-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HY ACADEMY"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "assets/icon.png",
+      "artifactName": "HY-ACADEMY-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "HY ACADEMY"
+    }
+  }
+}

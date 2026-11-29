@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useAiChat } from "@/hooks/use-ai";
 import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -212,7 +212,7 @@ export default function Analysis() {
       // Ignore cache read errors
     }
 
-    if (!db) return;
+    if (!db || !auth?.currentUser || auth.currentUser.uid !== user.uid) return;
 
     // 2. Sync latest cloud settings if available
     const fetchSettings = async () => {
@@ -290,7 +290,7 @@ export default function Analysis() {
       // Continue even if localStorage is full
     }
 
-    if (!db) {
+    if (!db || !auth?.currentUser || auth.currentUser.uid !== user.uid) {
       toast({
         title: "💾 تم الحفظ محلياً",
         description: "تم حفظ إعداداتك على جهازك بنجاح.",

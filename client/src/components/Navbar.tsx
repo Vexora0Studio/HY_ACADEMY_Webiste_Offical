@@ -46,10 +46,9 @@ export function Navbar() {
               }}
             >
               <img 
-                src="https://cdn.discordapp.com/attachments/1422490960167702553/1494973768865546290/IMG_20251101_041022_375.webp?ex=69e48e51&is=69e33cd1&hm=318b6ac86946ffea267d7c524807ffa8ac6ee089dbeefce5e126c5f1ec5ab178&" 
+                src={`${import.meta.env.BASE_URL}images/hy-logo.jpg`}
                 alt="HY Academy Logo"
                 className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
                 loading="eager"
                 decoding="async"
               />

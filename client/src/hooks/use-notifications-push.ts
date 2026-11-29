@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "./use-auth";
+import { resolveApiUrl } from "@/lib/queryClient";
 
 export interface Task {
   id: number;
@@ -59,8 +60,7 @@ export function useNotificationsPush() {
       }
 
       try {
-        const defaultIcon =
-          "https://cdn.discordapp.com/attachments/1422490960167702553/1494973768865546290/IMG_20251101_041022_375.webp?ex=69e48e51&is=69e33cd1&hm=318b6ac86946ffea267d7c524807ffa8ac6ee089dbeefce5e126c5f1ec5ab178&";
+        const defaultIcon = `${import.meta.env.BASE_URL}images/hy-logo.jpg`;
         
         const notification = new Notification(title, {
           icon: defaultIcon,
@@ -170,8 +170,9 @@ export function useNotificationsPush() {
     if (!user?.email || permission !== "granted") return;
 
     try {
-      const response = await fetch("/api/tasks");
-      if (!response.ok) return;
+      const response = await fetch(resolveApiUrl("/api/tasks"), { credentials: "include" });
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok || !contentType.includes("application/json")) return;
 
       const tasks: Task[] = await response.json();
       const now = new Date();
